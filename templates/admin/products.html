@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin: Kelola Produk - Jajanan Nusantara{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Produk</li>
+                </ol>
+            </nav>
+            <h2><i class="fas fa-cookie-bite me-2"></i> Kelola Produk</h2>
+        </div>
+    </div>
+
+    <!-- Admin Navbar -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <ul class="nav nav-pills">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('admin_dashboard') }}">
+                                <i class="fas fa-tachometer-alt me-1"></i> Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" href="{{ url_for('admin_products') }}">
+                                <i class="fas fa-cookie-bite me-1"></i> Produk
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('admin_categories') }}">
+                                <i class="fas fa-tag me-1"></i> Kategori
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('admin_orders') }}">
+                                <i class="fas fa-shopping-bag me-1"></i> Pesanan
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('admin_users') }}">
+                                <i class="fas fa-users me-1"></i> Pengguna
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Product Form -->
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{% if edit %}Edit Produk{% else %}Tambah Produk Baru{% endif %}</h5>
+                </div>
+                <div class="card-body">
+                    {% if edit %}
+                        <form action="{{ url_for('admin_edit_product', product_id=product.id) }}" method="POST">
+                    {% else %}
+                        <form action="{{ url_for('admin_products') }}" method="POST">
+                    {% endif %}
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Nama Produk *</label>
+                            <input type="text" class="form-control" id="name" name="name" required
+                                   value="{{ product.name if product else '' }}">
+                        </div>
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Deskripsi</label>
+                            <textarea class="form-control" id="description" name="description" rows="3">{{ product.description if product else '' }}</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="price" class="form-label">Harga (Rp) *</label>
+                            <input type="number" class="form-control" id="price" name="price" step="0.01" min="0" required
+                                   value="{{ product.price if product else '' }}">
+                        </div>
+                        <div class="mb-3">
+                            <label for="stock" class="form-label">Stok *</label>
+                            <input type="number" class="form-control" id="stock" name="stock" min="0" required
+                                   value="{{ product.stock if product else '' }}">
+                        </div>
+                        <div class="mb-3">
+                            <label for="category_id" class="form-label">Kategori *</label>
+                            <select class="form-select" id="category_id" name="category_id" required>
+                                <option value="" disabled selected>Pilih kategori</option>
+                                {% for category in categories %}
+                                    <option value="{{ category.id }}" {% if product and product.category_id == category.id %}selected{% endif %}>
+                                        {{ category.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="image_url" class="form-label">URL Gambar</label>
+                            <input type="url" class="form-control" id="image_url" name="image_url"
+                                   value="{{ product.image_url if product else '' }}"
+                                   placeholder="https://example.com/image.jpg">
+                            <div class="form-text">Masukkan URL untuk gambar produk. Jika kosong, akan menggunakan gambar default.</div>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                {% if edit %}
+                                    <i class="fas fa-save me-1"></i> Simpan Perubahan
+                                {% else %}
+                                    <i class="fas fa-plus-circle me-1"></i> Tambah Produk
+                                {% endif %}
+                            </button>
+                            {% if edit %}
+                                <a href="{{ url_for('admin_products') }}" class="btn btn-outline-secondary">Batal</a>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Products List -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Daftar Produk</h5>
+                        <span class="badge bg-primary">{{ products|length }} produk</span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if products %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Gambar</th>
+                                        <th>Nama</th>
+                                        <th>Kategori</th>
+                                        <th>Harga</th>
+                                        <th>Stok</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for product in products %}
+                                        <tr>
+                                            <td>{{ product.id }}</td>
+                                            <td>
+                                                {% if product.image_url %}
+                                                    <img src="{{ product.image_url }}" alt="{{ product.name }}" width="50" height="50" class="img-thumbnail">
+                                                {% else %}
+                                                    <img src="https://via.placeholder.com/50?text=No+Image" alt="No Image" width="50" height="50" class="img-thumbnail">
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ product.name }}</td>
+                                            <td>{{ product.category.name }}</td>
+                                            <td>Rp {{ "%.2f"|format(product.price) }}</td>
+                                            <td>
+                                                {% if product.stock > 0 %}
+                                                    <span class="badge bg-success">{{ product.stock }}</span>
+                                                {% else %}
+                                                    <span class="badge bg-danger">Habis</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a href="{{ url_for('admin_edit_product', product_id=product.id) }}" class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ product.id }}">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                                
+                                                <!-- Delete Modal -->
+                                                <div class="modal fade" id="deleteModal{{ product.id }}" tabindex="-1" aria-hidden="true">
+                                                    <div class="modal-dialog">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title">Konfirmasi Hapus</h5>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                <p>Anda yakin ingin menghapus produk <strong>{{ product.name }}</strong>?</p>
+                                                                <p class="text-danger">Tindakan ini tidak dapat dibatalkan.</p>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                                                                <form action="{{ url_for('admin_delete_product', product_id=product.id) }}" method="POST">
+                                                                    <button type="submit" class="btn btn-danger">Hapus</button>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-cookie-bite fa-3x mb-3 text-muted"></i>
+                            <h5>Belum ada produk</h5>
+                            <p class="text-muted">Tambahkan produk pertama Anda menggunakan form di samping.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

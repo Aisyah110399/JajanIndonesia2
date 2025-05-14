@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}404 - Halaman Tidak Ditemukan - Jajanan Nusantara{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 text-center">
+            <h1 class="display-1 fw-bold">404</h1>
+            <i class="fas fa-search fa-5x mb-4 text-primary"></i>
+            <h2 class="mb-3">Halaman Tidak Ditemukan</h2>
+            <p class="lead mb-4">Maaf, halaman yang Anda cari tidak tersedia atau telah dipindahkan.</p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="{{ url_for('index') }}" class="btn btn-primary">
+                    <i class="fas fa-home me-1"></i> Kembali ke Beranda
+                </a>
+                <a href="{{ url_for('products') }}" class="btn btn-outline-primary">
+                    <i class="fas fa-cookie-bite me-1"></i> Jelajahi Produk
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-5">
+        <div class="col-md-6 mx-auto">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title">Mencari sesuatu?</h5>
+                    <p class="card-text">Anda dapat mencoba salah satu dari berikut ini:</p>
+                    <ul>
+                        <li>Periksa URL yang Anda ketikkan</li>
+                        <li>Kembali ke halaman sebelumnya</li>
+                        <li>Gunakan menu navigasi di atas</li>
+                        <li>Gunakan pencarian untuk menemukan produk</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

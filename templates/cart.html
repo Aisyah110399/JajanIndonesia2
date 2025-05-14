@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+
+{% block title %}Keranjang Belanja - Jajanan Nusantara{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Keranjang Belanja</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2>Keranjang Belanja</h2>
+        </div>
+    </div>
+
+    {% if cart_items %}
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Item Keranjang ({{ cart_items|length }})</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Produk</th>
+                                        <th class="text-center">Harga</th>
+                                        <th class="text-center">Jumlah</th>
+                                        <th class="text-center">Subtotal</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in cart_items %}
+                                        <tr id="cart-row-{{ item.id }}">
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    {% if item.product.image_url %}
+                                                        <img src="{{ item.product.image_url }}" class="cart-item-img me-3" alt="{{ item.product.name }}">
+                                                    {% else %}
+                                                        <img src="https://via.placeholder.com/100?text=No+Image" class="cart-item-img me-3" alt="No Image">
+                                                    {% endif %}
+                                                    <div>
+                                                        <h6 class="mb-1">{{ item.product.name }}</h6>
+                                                        <small class="text-muted">{{ item.product.category.name }}</small>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="text-center align-middle">
+                                                Rp {{ "%.2f"|format(item.product.price) }}
+                                            </td>
+                                            <td class="text-center align-middle">
+                                                <form id="update-cart-form-{{ item.id }}" action="{{ url_for('update_cart', cart_item_id=item.id) }}" method="POST">
+                                                    <div class="input-group input-group-sm" style="max-width: 120px; margin: 0 auto;">
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm">
+                                                            <i class="fas fa-minus"></i>
+                                                        </button>
+                                                        <input type="number" name="quantity" value="{{ item.quantity }}" 
+                                                               class="form-control form-control-sm text-center cart-quantity-input"
+                                                               data-item-id="{{ item.id }}" min="1" max="{{ item.product.stock }}">
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm">
+                                                            <i class="fas fa-plus"></i>
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </td>
+                                            <td class="text-center align-middle">
+                                                <span id="item-total-{{ item.id }}">
+                                                    Rp {{ "%.2f"|format(item.product.price * item.quantity) }}
+                                                </span>
+                                            </td>
+                                            <td class="text-center align-middle">
+                                                <form id="remove-cart-form-{{ item.id }}" action="{{ url_for('remove_from_cart', cart_item_id=item.id) }}" method="POST">
+                                                    <button type="button" class="btn btn-sm btn-outline-danger remove-cart-item" data-item-id="{{ item.id }}">
+                                                        <i class="fas fa-trash-alt"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-between my-4">
+                    <a href="{{ url_for('products') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-arrow-left me-1"></i> Lanjut Belanja
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#clearCartModal">
+                        <i class="fas fa-trash me-1"></i> Kosongkan Keranjang
+                    </button>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Ringkasan Belanja</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-3">
+                            <span>Subtotal</span>
+                            <span id="cart-total">Rp {{ "%.2f"|format(total) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span>Pengiriman</span>
+                            <span>Gratis</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between mb-3">
+                            <strong>Total</strong>
+                            <strong id="final-total">Rp {{ "%.2f"|format(total) }}</strong>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('checkout') }}" class="btn btn-snack-primary">
+                                <i class="fas fa-credit-card me-1"></i> Lanjut ke Pembayaran
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Clear Cart Modal -->
+        <div class="modal fade" id="clearCartModal" tabindex="-1" aria-labelledby="clearCartModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="clearCartModalLabel">Konfirmasi</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Apakah Anda yakin ingin mengosongkan keranjang belanja?</p>
+                        <p class="text-danger">Tindakan ini tidak dapat dibatalkan.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="btn btn-danger" id="clear-cart-btn">Kosongkan Keranjang</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="card text-center py-5">
+            <div class="card-body">
+                <i class="fas fa-shopping-cart fa-4x mb-3 text-muted"></i>
+                <h3>Keranjang belanja Anda kosong</h3>
+                <p class="text-muted mb-4">Tambahkan produk ke keranjang untuk mulai berbelanja.</p>
+                <a href="{{ url_for('products') }}" class="btn btn-lg btn-primary">
+                    <i class="fas fa-shopping-bag me-2"></i> Jelajahi Produk
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cart.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Clear cart button handler
+        const clearCartBtn = document.getElementById('clear-cart-btn');
+        if (clearCartBtn) {
+            clearCartBtn.addEventListener('click', function() {
+                // Remove each cart item individually
+                const removeButtons = document.querySelectorAll('.remove-cart-item');
+                for (let i = 0; i < removeButtons.length; i++) {
+                    const form = document.getElementById(`remove-cart-form-${removeButtons[i].getAttribute('data-item-id')}`);
+                    fetch(form.action, {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                }
+                
+                // Reload page after small delay
+                setTimeout(() => {
+                    window.location.reload();
+                }, 300);
+            });
+        }
+    });
+</script>
+{% endblock %}

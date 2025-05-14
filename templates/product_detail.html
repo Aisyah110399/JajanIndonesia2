@@ -1,0 +1,273 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} - Jajanan Nusantara{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('categories') }}">Kategori</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('category', category_name=product.category.name) }}">{{ product.category.name }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Product Image -->
+        <div class="col-md-5 mb-4">
+            <div class="card">
+                <div class="card-body text-center bg-light">
+                    {% if product.image_url %}
+                        <img src="{{ product.image_url }}" class="product-detail-img img-fluid" alt="{{ product.name }}">
+                    {% else %}
+                        <img src="https://via.placeholder.com/400x400?text=No+Image" class="product-detail-img img-fluid" alt="No Image">
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Product Details -->
+        <div class="col-md-7">
+            <h2 class="mb-3">{{ product.name }}</h2>
+            
+            <div class="d-flex align-items-center mb-3">
+                <div class="rating-stars me-2">
+                    {% set avg_rating = product.avg_rating() %}
+                    {% for i in range(5) %}
+                        {% if i < avg_rating|int %}
+                            <i class="fas fa-star"></i>
+                        {% elif i < avg_rating|round(0, 'ceil') and avg_rating|int != avg_rating|round(0, 'ceil') %}
+                            <i class="fas fa-star-half-alt"></i>
+                        {% else %}
+                            <i class="far fa-star"></i>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <span class="text-muted">
+                    {{ product.ratings.count() }} ulasan
+                </span>
+                <span class="mx-2">|</span>
+                <span class="badge bg-primary">{{ product.category.name }}</span>
+            </div>
+            
+            <h3 class="text-success mb-3">Rp {{ "%.2f"|format(product.price) }}</h3>
+            
+            <div class="mb-4">
+                <h5>Deskripsi</h5>
+                <p>{{ product.description|default('Tidak ada deskripsi tersedia.', true) }}</p>
+            </div>
+            
+            <div class="mb-4">
+                <h5>Stok</h5>
+                {% if product.stock > 0 %}
+                    <span class="badge bg-success">Tersedia {{ product.stock }} pcs</span>
+                {% else %}
+                    <span class="badge bg-danger">Stok Habis</span>
+                {% endif %}
+            </div>
+            
+            {% if product.stock > 0 and current_user.is_authenticated %}
+                <form action="{{ url_for('add_to_cart', product_id=product.id) }}" method="POST" class="mb-4">
+                    <div class="d-flex flex-column flex-md-row align-items-md-center gap-3">
+                        <div class="input-group" style="max-width: 150px;">
+                            <button type="button" class="btn btn-outline-secondary" id="btn-minus">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <input type="number" name="quantity" class="form-control text-center quantity-input" value="1" min="1" max="{{ product.stock }}">
+                            <button type="button" class="btn btn-outline-secondary" id="btn-plus">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-lg btn-snack-primary">
+                            <i class="fas fa-cart-plus me-2"></i> Tambah ke Keranjang
+                        </button>
+                    </div>
+                </form>
+            {% elif not current_user.is_authenticated %}
+                <div class="mb-4">
+                    <a href="{{ url_for('login') }}" class="btn btn-lg btn-snack-secondary">
+                        <i class="fas fa-sign-in-alt me-2"></i> Login untuk Beli
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Tabs: Reviews, Related Products -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <ul class="nav nav-tabs" id="productTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviews" type="button" role="tab" aria-controls="reviews" aria-selected="true">
+                        Ulasan ({{ product.ratings.count() }})
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="similar-tab" data-bs-toggle="tab" data-bs-target="#similar" type="button" role="tab" aria-controls="similar" aria-selected="false">
+                        Produk Serupa
+                    </button>
+                </li>
+            </ul>
+            
+            <div class="tab-content" id="productTabsContent">
+                <!-- Reviews Tab -->
+                <div class="tab-pane fade show active" id="reviews" role="tabpanel" aria-labelledby="reviews-tab">
+                    <div class="card border-top-0 rounded-0 rounded-bottom">
+                        <div class="card-body">
+                            {% if current_user.is_authenticated %}
+                                <div class="mb-4">
+                                    <h5>Beri Ulasan</h5>
+                                    <form action="{{ url_for('rate_product', product_id=product.id) }}" method="POST">
+                                        <div class="mb-3">
+                                            <label class="form-label">Rating</label>
+                                            <div class="rating-stars mb-2">
+                                                {% for i in range(1, 6) %}
+                                                    <i class="rating-star {% if user_rating and user_rating.rating >= i %}fas{% else %}far{% endif %} fa-star fa-lg" data-value="{{ i }}"></i>
+                                                {% endfor %}
+                                                <input type="hidden" name="rating" id="rating-value" value="{{ user_rating.rating if user_rating else 5 }}">
+                                            </div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="review" class="form-label">Ulasan</label>
+                                            <textarea class="form-control" id="review" name="review" rows="3" placeholder="Bagikan pendapat Anda tentang produk ini...">{{ user_rating.review if user_rating else '' }}</textarea>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">
+                                            {% if user_rating %}
+                                                Perbarui Ulasan
+                                            {% else %}
+                                                Kirim Ulasan
+                                            {% endif %}
+                                        </button>
+                                    </form>
+                                </div>
+                                <hr>
+                            {% endif %}
+                            
+                            <h5>Semua Ulasan</h5>
+                            {% if product.ratings.count() > 0 %}
+                                {% for rating in product.ratings %}
+                                    <div class="card mb-3">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <h6 class="mb-0">{{ rating.user.username }}</h6>
+                                                <small class="text-muted">{{ rating.created_at.strftime('%d %b %Y') }}</small>
+                                            </div>
+                                            <div class="rating-stars mb-2">
+                                                {% for i in range(5) %}
+                                                    {% if i < rating.rating %}
+                                                        <i class="fas fa-star"></i>
+                                                    {% else %}
+                                                        <i class="far fa-star"></i>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </div>
+                                            <p class="card-text">{{ rating.review|default('', true) }}</p>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <i class="far fa-comment-dots fa-3x mb-3 text-muted"></i>
+                                    <p>Belum ada ulasan untuk produk ini.</p>
+                                    {% if current_user.is_authenticated %}
+                                        <p class="text-muted">Jadilah yang pertama memberikan ulasan!</p>
+                                    {% else %}
+                                        <a href="{{ url_for('login') }}" class="btn btn-sm btn-primary">Login untuk Memberi Ulasan</a>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Similar Products Tab -->
+                <div class="tab-pane fade" id="similar" role="tabpanel" aria-labelledby="similar-tab">
+                    <div class="card border-top-0 rounded-0 rounded-bottom">
+                        <div class="card-body">
+                            {% if similar_products %}
+                                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+                                    {% for prod in similar_products %}
+                                        <div class="col">
+                                            <div class="card product-card h-100">
+                                                <div class="card-img-top text-center bg-light">
+                                                    {% if prod.image_url %}
+                                                        <img src="{{ prod.image_url }}" class="product-image" alt="{{ prod.name }}">
+                                                    {% else %}
+                                                        <img src="https://via.placeholder.com/150?text=No+Image" class="product-image" alt="No Image">
+                                                    {% endif %}
+                                                </div>
+                                                <div class="card-body">
+                                                    <h5 class="card-title">{{ prod.name }}</h5>
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <span class="fw-bold text-success">Rp {{ "%.2f"|format(prod.price) }}</span>
+                                                        <div class="rating-stars">
+                                                            {% set avg_rating = prod.avg_rating() %}
+                                                            {% for i in range(5) %}
+                                                                {% if i < avg_rating|int %}
+                                                                    <i class="fas fa-star"></i>
+                                                                {% elif i < avg_rating|round(0, 'ceil') and avg_rating|int != avg_rating|round(0, 'ceil') %}
+                                                                    <i class="fas fa-star-half-alt"></i>
+                                                                {% else %}
+                                                                    <i class="far fa-star"></i>
+                                                                {% endif %}
+                                                            {% endfor %}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="card-footer bg-transparent border-top-0">
+                                                    <a href="{{ url_for('product_detail', product_id=prod.id) }}" class="btn btn-sm btn-outline-primary w-100">
+                                                        Lihat Detail
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-cookie-bite fa-3x mb-3 text-muted"></i>
+                                    <p>Tidak ada produk serupa untuk ditampilkan.</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Quantity input buttons
+        const minusBtn = document.getElementById('btn-minus');
+        const plusBtn = document.getElementById('btn-plus');
+        const quantityInput = document.querySelector('.quantity-input');
+        
+        if (minusBtn && plusBtn && quantityInput) {
+            minusBtn.addEventListener('click', function() {
+                let value = parseInt(quantityInput.value);
+                if (value > 1) {
+                    quantityInput.value = value - 1;
+                }
+            });
+            
+            plusBtn.addEventListener('click', function() {
+                let value = parseInt(quantityInput.value);
+                let max = parseInt(quantityInput.getAttribute('max') || 100);
+                if (value < max) {
+                    quantityInput.value = value + 1;
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

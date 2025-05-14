@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+
+{% block title %}Jajanan Nusantara - Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold">Jajanan Nusantara</h1>
+        <p class="lead">Temukan berbagai jajanan ringan favorit dari seluruh Nusantara</p>
+        <a href="{{ url_for('products') }}" class="btn btn-light btn-lg mt-3">
+            Jelajahi Produk <i class="fas fa-arrow-right ms-2"></i>
+        </a>
+    </div>
+</section>
+
+<!-- Categories Section -->
+<section class="container mb-5">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="text-center mb-4">Kategori Jajanan</h2>
+        </div>
+    </div>
+    
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        {% for category in categories %}
+            <div class="col">
+                <div class="card category-card h-100">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">{{ category.name }}</h5>
+                        <p class="card-text">{{ category.description|truncate(100) }}</p>
+                        <a href="{{ url_for('category', category_name=category.name) }}" class="btn btn-snack-primary">
+                            Lihat Produk
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="col-12 text-center py-5">
+                <p>Belum ada kategori tersedia.</p>
+                {% if current_user.is_authenticated and current_user.is_admin %}
+                    <a href="{{ url_for('admin_categories') }}" class="btn btn-sm btn-primary">
+                        Tambah Kategori
+                    </a>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    
+    <div class="text-center mt-4">
+        <a href="{{ url_for('categories') }}" class="btn btn-outline-primary">Lihat Semua Kategori</a>
+    </div>
+</section>
+
+<!-- Featured Products Section -->
+<section class="container mb-5">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="text-center mb-4">Produk Unggulan</h2>
+        </div>
+    </div>
+    
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+        {% for product in featured_products %}
+            <div class="col">
+                <div class="card product-card h-100">
+                    <div class="card-img-top text-center bg-light">
+                        {% if product.image_url %}
+                            <img src="{{ product.image_url }}" class="product-image" alt="{{ product.name }}">
+                        {% else %}
+                            <img src="https://via.placeholder.com/150?text=No+Image" class="product-image" alt="No Image">
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">{{ product.name }}</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold text-success">Rp {{ "%.2f"|format(product.price) }}</span>
+                            <div class="rating-stars">
+                                {% set avg_rating = product.avg_rating() %}
+                                {% for i in range(5) %}
+                                    {% if i < avg_rating|int %}
+                                        <i class="fas fa-star"></i>
+                                    {% elif i < avg_rating|round(0, 'ceil') and avg_rating|int != avg_rating|round(0, 'ceil') %}
+                                        <i class="fas fa-star-half-alt"></i>
+                                    {% else %}
+                                        <i class="far fa-star"></i>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <p class="card-text small">{{ product.description|truncate(50) }}</p>
+                    </div>
+                    <div class="card-footer bg-transparent border-top-0">
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('product_detail', product_id=product.id) }}" class="btn btn-sm btn-outline-primary">
+                                Detail
+                            </a>
+                            {% if current_user.is_authenticated %}
+                                <form id="add-to-cart-form-{{ product.id }}" action="{{ url_for('add_to_cart', product_id=product.id) }}" method="POST">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="button" class="btn btn-sm btn-snack-secondary w-100 ajax-add-to-cart" data-product-id="{{ product.id }}">
+                                        <i class="fas fa-cart-plus me-1"></i> Tambah ke Keranjang
+                                    </button>
+                                </form>
+                            {% else %}
+                                <a href="{{ url_for('login') }}" class="btn btn-sm btn-snack-secondary">
+                                    <i class="fas fa-sign-in-alt me-1"></i> Login untuk Beli
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="col-12 text-center py-5">
+                <p>Belum ada produk tersedia.</p>
+                {% if current_user.is_authenticated and current_user.is_admin %}
+                    <a href="{{ url_for('admin_products') }}" class="btn btn-sm btn-primary">
+                        Tambah Produk
+                    </a>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    
+    <div class="text-center mt-4">
+        <a href="{{ url_for('products') }}" class="btn btn-outline-primary">Lihat Semua Produk</a>
+    </div>
+</section>
+
+<!-- Recommendations Section (for logged-in users) -->
+{% if current_user.is_authenticated and recommended_products %}
+    <section class="recommendations-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-12">
+                    <h2 class="text-center mb-4">Rekomendasi untuk Anda</h2>
+                    <p class="text-center mb-4">Berdasarkan preferensi dan riwayat belanja Anda</p>
+                </div>
+            </div>
+            
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+                {% for product in recommended_products %}
+                    <div class="col">
+                        <div class="card product-card h-100">
+                            <div class="card-img-top text-center bg-light">
+                                {% if product.image_url %}
+                                    <img src="{{ product.image_url }}" class="product-image" alt="{{ product.name }}">
+                                {% else %}
+                                    <img src="https://via.placeholder.com/150?text=No+Image" class="product-image" alt="No Image">
+                                {% endif %}
+                            </div>
+                            <div class="card-body">
+                                <h5 class="card-title">{{ product.name }}</h5>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-bold text-success">Rp {{ "%.2f"|format(product.price) }}</span>
+                                    <div class="rating-stars">
+                                        {% set avg_rating = product.avg_rating() %}
+                                        {% for i in range(5) %}
+                                            {% if i < avg_rating|int %}
+                                                <i class="fas fa-star"></i>
+                                            {% elif i < avg_rating|round(0, 'ceil') and avg_rating|int != avg_rating|round(0, 'ceil') %}
+                                                <i class="fas fa-star-half-alt"></i>
+                                            {% else %}
+                                                <i class="far fa-star"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <p class="card-text small">{{ product.description|truncate(50) }}</p>
+                            </div>
+                            <div class="card-footer bg-transparent border-top-0">
+                                <div class="d-grid gap-2">
+                                    <a href="{{ url_for('product_detail', product_id=product.id) }}" class="btn btn-sm btn-outline-primary">
+                                        Detail
+                                    </a>
+                                    <form id="add-to-cart-form-{{ product.id }}" action="{{ url_for('add_to_cart', product_id=product.id) }}" method="POST">
+                                        <input type="hidden" name="quantity" value="1">
+                                        <button type="button" class="btn btn-sm btn-snack-secondary w-100 ajax-add-to-cart" data-product-id="{{ product.id }}">
+                                            <i class="fas fa-cart-plus me-1"></i> Tambah ke Keranjang
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+{% endif %}
+
+<!-- Features Section -->
+<section class="container mb-5">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="text-center mb-4">Mengapa Memilih Kami?</h2>
+        </div>
+    </div>
+    
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        <div class="col">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <i class="fas fa-thumbs-up fa-3x mb-3 text-primary"></i>
+                    <h5 class="card-title">Kualitas Terbaik</h5>
+                    <p class="card-text">Kami hanya menyediakan produk jajanan berkualitas tinggi dari produsen terpercaya.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <i class="fas fa-truck fa-3x mb-3 text-primary"></i>
+                    <h5 class="card-title">Pengiriman Cepat</h5>
+                    <p class="card-text">Nikmati pengiriman cepat ke seluruh wilayah Indonesia dengan kemasan yang aman.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <i class="fas fa-lightbulb fa-3x mb-3 text-primary"></i>
+                    <h5 class="card-title">Rekomendasi Pintar</h5>
+                    <p class="card-text">Sistem rekomendasi berbasis collaborative filtering untuk membantu Anda menemukan jajanan yang sesuai selera.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

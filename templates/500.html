@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}500 - Kesalahan Server - Jajanan Nusantara{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 text-center">
+            <h1 class="display-1 fw-bold">500</h1>
+            <i class="fas fa-exclamation-triangle fa-5x mb-4 text-danger"></i>
+            <h2 class="mb-3">Kesalahan Server Internal</h2>
+            <p class="lead mb-4">Maaf, telah terjadi kesalahan pada server kami. Tim teknis kami telah diberitahu dan sedang bekerja untuk memperbaikinya.</p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="{{ url_for('index') }}" class="btn btn-primary">
+                    <i class="fas fa-home me-1"></i> Kembali ke Beranda
+                </a>
+                <button class="btn btn-outline-primary" onclick="window.location.reload()">
+                    <i class="fas fa-sync-alt me-1"></i> Muat Ulang Halaman
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-5">
+        <div class="col-md-6 mx-auto">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title">Apa yang dapat Anda lakukan?</h5>
+                    <p class="card-text">Saat kami memperbaiki masalah ini, Anda dapat mencoba:</p>
+                    <ul>
+                        <li>Muat ulang halaman setelah beberapa saat</li>
+                        <li>Kembali ke halaman sebelumnya</li>
+                        <li>Kunjungi halaman beranda</li>
+                        <li>Bersihkan cache browser Anda</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
