@@ -9,6 +9,7 @@ from models import User, Product, Category, Rating, Order, OrderItem, CartItem
 from recommendation import get_recommendations
 from utils import admin_required
 
+
 # Home route
 @app.route('/')
 def index():
@@ -441,9 +442,15 @@ def admin_edit_product(product_id):
 def admin_delete_product(product_id):
     product = Product.query.get_or_404(product_id)
     
+    # Cek apakah produk masih ada di keranjang pengguna
+    cart_items_count = CartItem.query.filter_by(product_id=product_id).count()
+    if cart_items_count > 0:
+        flash('Produk tidak bisa dihapus karena masih ada di keranjang pengguna.', 'danger')
+        return redirect(url_for('admin_products'))
+    
+    # Jika aman, hapus produk
     db.session.delete(product)
     db.session.commit()
-    
     flash('Product deleted successfully', 'success')
     return redirect(url_for('admin_products'))
 

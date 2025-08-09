@@ -129,8 +129,11 @@ body {
 
 /* Hero section */
 .hero-section {
-    background: linear-gradient(135deg, #6a24fe 0%, #ff6b6b 100%);
-    color: white;
+    background: linear-gradient(135deg, #6a24fe 0%, #ff3e6a 100%);
+    background: url('../images/background.jpg') no-repeat center center;
+    background-size: cover;
+    position: relative;
+    color: rgb(117, 6, 6);
     padding: 4rem 0;
     margin-bottom: 2rem;
 }
@@ -148,12 +151,12 @@ body {
 
 /* Dark mode adjustments */
 [data-bs-theme=dark] {
-    --snack-light: #212529;
+    --snack-light: #292121;
     --snack-dark: #f8f9fa;
 }
 
 [data-bs-theme=dark] .product-card {
-    background-color: #2c3034;
+    background-color: #342c2c;
 }
 
 [data-bs-theme=dark] .recommendations-section {

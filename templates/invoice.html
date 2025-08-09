@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}Invoice - Mudawam's Store{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header text-center">
+                    <h3 class="mb-0">INVOICE PESANAN</h3>
+                    <small>Mudawam's Store - Jajanan Nusantara</small>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-sm-6">
+                            <strong>No. Pesanan:</strong> #{{ order.id }}<br>
+                            <strong>Tanggal:</strong> {{ order.order_date.strftime('%d %B %Y, %H:%M') }}<br>
+                            <strong>Status:</strong> {{ order.status|capitalize }}<br>
+                        </div>
+                        <div class="col-sm-6 text-sm-end">
+                            <strong>Nama:</strong> {{ order.customer_name }}<br>
+                            <strong>Email:</strong> {{ order.customer_email }}<br>
+                            <strong>Telepon:</strong> {{ order.customer_phone }}<br>
+                            <strong>Alamat:</strong> {{ order.shipping_address }}
+                        </div>
+                    </div>
+                    <hr>
+
+                    <h5 class="mb-3">Detail Pesanan:</h5>
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Produk</th>
+                                    <th class="text-center">Harga</th>
+                                    <th class="text-center">Jumlah</th>
+                                    <th class="text-end">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items %}
+                                    <tr>
+                                        <td>{{ item.product.name }}</td>
+                                        <td class="text-center">Rp {{ '%.2f'|format(item.price) }}</td>
+                                        <td class="text-center">{{ item.quantity }}</td>
+                                        <td class="text-end">Rp {{ '%.2f'|format(item.price * item.quantity) }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th colspan="3" class="text-end">Total</th>
+                                    <th class="text-end">Rp {{ '%.2f'|format(order.total_amount) }}</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <p><strong>Metode Pembayaran:</strong> {{ order.payment_method }}</p>
+
+                    {% if order.payment_method == 'Transfer Bank' %}
+                    <div class="alert alert-info">
+                        <strong>Silakan transfer ke rekening berikut:</strong><br>
+                        BCA - 123456789 a.n. Mudawam's Store<br>
+                        Mandiri - 987654321 a.n. Mudawam's Store
+                    </div>
+                    {% endif %}
+
+                    <div class="text-center mt-4">
+                        <button onclick="window.print()" class="btn btn-primary">
+                            <i class="fas fa-print"></i> Cetak Invoice
+                        </button>
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary ms-2">
+                            <i class="fas fa-home"></i> Kembali ke Beranda
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
